@@ -36,7 +36,7 @@ input{background:#071525;color:white;border:1px solid #3a5577;border-radius:9px;
 <div class="card"><h2>Participants / browser profiles</h2><div class="tablewrap"><table><thead><tr><th>Nickname / ID</th><th>First seen</th><th>Last seen</th><th>Visits</th><th>MCQ correct</th><th>MCQ incorrect</th><th>Accuracy</th><th>Code submissions</th></tr></thead><tbody id="participants"></tbody></table></div></div>
 <div class="card"><h2>Quiz sessions and scores</h2><p class="muted">Per browser session: correct and incorrect answers submitted in that session. Detailed rows show the latest loaded records.</p><div class="tablewrap"><table><thead><tr><th>Session start</th><th>Participant</th><th>Session ID</th><th>Correct</th><th>Incorrect</th><th>Score</th></tr></thead><tbody id="sessionScores"></tbody></table></div></div>
 <div class="card"><h2>Recent MCQ answers</h2><div class="tablewrap"><table><thead><tr><th>Time</th><th>Participant</th><th>Topic</th><th>Question</th><th>Selected answer</th><th>Correct answer</th><th>Result</th></tr></thead><tbody id="answers"></tbody></table></div></div>
-<div class="card"><h2>Submitted code answers</h2><p class="muted">The Exact Text Match column checks whether the submitted text matches the model answer after whitespace normalization. It does not prove that a different-looking solution is wrong; review each submitted answer and its model answer manually.</p><div class="tablewrap"><table><thead><tr><th>Time</th><th>Participant</th><th>Exercise</th><th>Exact text match only</th><th>Submitted answer</th><th>Model answer</th></tr></thead><tbody id="attempts"></tbody></table></div></div>
+<div class="card"><h2>Submitted code answers</h2><p class="muted">The Exact Text Match column checks whether the submitted text matches the model answer after whitespace normalization. It does not prove that a different-looking solution is wrong; review each submitted answer and its model answer manually.</p><div class="tablewrap"><table><thead><tr><th>Time</th><th>Participant</th><th>Exercise</th><th>Exact text match only</th><th>Owner review</th><th>Submitted answer</th><th>Model answer</th></tr></thead><tbody id="attempts"></tbody></table></div></div>
 <div class="card"><h2>Recent activity</h2><div class="tablewrap"><table><thead><tr><th>Time</th><th>Participant</th><th>Event</th><th>Section</th><th>Details</th></tr></thead><tbody id="events"></tbody></table></div></div>
 </section>
 </main>
@@ -132,7 +132,7 @@ function render(){
    return '<tr><td>'+esc(date(s.started_at))+'</td><td>'+esc(pid(s.visitor_key))+'</td><td>'+esc(pid(s.session_key))+'</td><td class="good">'+s.correct+'</td><td class="bad">'+s.wrong+'</td><td>'+s.correct+'/'+s.total+' ('+pct+'%)</td></tr>';
  }).join("")||'<tr><td colspan="6">No quiz sessions with answer records yet.</td></tr>';
  $("answers").innerHTML=data.answers.slice(0,300).map(a=>'<tr><td>'+esc(date(a.created_at))+'</td><td>'+esc(pid(a.visitor_key))+'</td><td>'+esc(a.topic)+'</td><td>'+esc(a.question_text)+'</td><td>'+esc(a.selected_answer)+'</td><td>'+esc(a.correct_answer)+'</td><td class="'+(a.is_correct?"good":"bad")+'">'+(a.is_correct?"Correct":"Incorrect")+'</td></tr>').join("")||'<tr><td colspan="7">No MCQ answers yet.</td></tr>';
- $("attempts").innerHTML=data.attempts.slice(0,200).map(a=>'<tr><td>'+esc(date(a.created_at))+'</td><td>'+esc(pid(a.visitor_key))+'</td><td>'+esc(a.exercise_type+" / "+a.title)+'</td><td class="'+(a.is_exact_match?"good":"bad")+'">'+(a.is_exact_match?"Exact match":"Different")+'</td><td><details><summary>View submitted code</summary><pre class="answer">'+esc(a.response_text)+'</pre></details></td><td><details><summary>View model code</summary><pre class="answer">'+esc(a.model_answer)+'</pre></details></td></tr>').join("")||'<tr><td colspan="6">No code answers submitted yet.</td></tr>';
+ $("attempts").innerHTML=data.attempts.slice(0,200).map(a=>'<tr><td>'+esc(date(a.created_at))+'</td><td>'+esc(pid(a.visitor_key))+'</td><td>'+esc(a.exercise_type+" / "+a.title)+'</td><td class="'+(a.is_exact_match?"good":"bad")+'">'+(a.is_exact_match?"Exact match":"Different")+'</td><td><select class="grade-select" data-id="'+a.id+'"><option value="unreviewed" '+(a.owner_grade==="unreviewed"?"selected":"")+'>Unreviewed</option><option value="correct" '+(a.owner_grade==="correct"?"selected":"")+'>Correct</option><option value="incorrect" '+(a.owner_grade==="incorrect"?"selected":"")+'>Incorrect</option><option value="partial" '+(a.owner_grade==="partial"?"selected":"")+'>Partially correct</option></select><input class="grade-feedback" data-id="'+a.id+'" placeholder="Optional feedback" value="'+esc(a.owner_feedback||"")+'"><button class="save-grade secondary" data-id="'+a.id+'">Save</button></td><td><details><summary>View submitted code</summary><pre class="answer">'+esc(a.response_text)+'</pre></details></td><td><details><summary>View model code</summary><pre class="answer">'+esc(a.model_answer)+'</pre></details></td></tr>').join("")||'<tr><td colspan="7">No code answers submitted yet.</td></tr>';
  $("events").innerHTML=data.events.slice(0,300).map(e=>'<tr><td>'+esc(date(e.created_at))+'</td><td>'+esc(pid(e.visitor_key))+'</td><td>'+esc(e.event_type)+'</td><td>'+esc(e.section)+'</td><td><details><summary>Details</summary><pre class="answer">'+esc(JSON.stringify(e.details,null,2))+'</pre></details></td></tr>').join("")||'<tr><td colspan="5">No events yet.</td></tr>';
 }
 function csvEscape(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
@@ -147,6 +147,19 @@ function exportCsv(){
 $("loginBtn").addEventListener("click",login);
 $("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
 $("refresh").addEventListener("click",refresh);$("export").addEventListener("click",exportCsv);
+$("attempts").addEventListener("click",async e=>{
+ const button=e.target.closest(".save-grade");
+ if(!button)return;
+ const id=Number(button.dataset.id);
+ const grade=$("attempts").querySelector('.grade-select[data-id="'+id+'"]')?.value;
+ const feedback=$("attempts").querySelector('.grade-feedback[data-id="'+id+'"]')?.value||"";
+ if(!id||!grade)return;
+ button.disabled=true;button.textContent="Saving…";
+ const result=await db.from("exercise_attempts").update({owner_grade:grade,owner_feedback:feedback}).eq("id",id);
+ button.disabled=false;button.textContent="Save";
+ if(result.error){alert("Could not save review: "+result.error.message);return;}
+ button.textContent="Saved";
+});
 $("logout").addEventListener("click",async()=>{await db.auth.signOut();$("dashboard").classList.add("hidden");$("login").classList.remove("hidden")});
 db.auth.getSession().then(({data})=>{if(data.session)showDashboard(data.session.user)});
 })();
