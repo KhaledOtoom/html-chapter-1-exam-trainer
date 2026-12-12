@@ -59,6 +59,9 @@ create table if not exists public.exercise_attempts (
   response_text text not null,
   model_answer text,
   is_exact_match boolean not null default false,
+  owner_grade text not null default 'unreviewed'
+    check (owner_grade in ('unreviewed', 'correct', 'incorrect', 'partial')),
+  owner_feedback text,
   created_at timestamptz not null default now()
 );
 
@@ -135,6 +138,22 @@ drop policy if exists "Admins can read exercise attempts" on public.exercise_att
 create policy "Admins can read exercise attempts"
 on public.exercise_attempts for select to authenticated
 using (exists (select 1 from public.analytics_admins a where a.user_id = auth.uid()));
+
+drop policy if exists "Admins can grade exercise attempts" on public.exercise_attempts;
+create policy "Admins can grade exercise attempts"
+on public.exercise_attempts for update to authenticated
+using (exists (select 1 from public.analytics_admins a where a.user_id = auth.uid()))
+with check (exists (select 1 from public.analytics_admins a where a.user_id = auth.uid()));
+
+-- Explicit API grants. RLS above still determines which rows can be read or updated.
+grant usage on schema public to anon, authenticated;
+grant insert on public.participants, public.page_visits, public.activity_events,
+  public.mcq_answers, public.exercise_attempts to anon, authenticated;
+grant update on public.participants to anon, authenticated;
+grant select on public.analytics_admins, public.participants, public.page_visits,
+  public.activity_events, public.mcq_answers, public.exercise_attempts to authenticated;
+grant update on public.exercise_attempts to authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
 
 -- After creating your own user in Supabase Authentication > Users, run this
 -- separately, replacing the email with your dashboard login:
