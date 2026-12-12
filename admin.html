@@ -110,14 +110,20 @@ function render(){
  data.answers.forEach(a=>{const k=a.question_id||a.question_text;stats[k]=stats[k]||{topic:a.topic,question:a.question_text,total:0,correct:0};stats[k].total++;if(a.is_correct)stats[k].correct++;});
  $("questionStats").innerHTML=Object.values(stats).sort((a,b)=>(a.correct/a.total)-(b.correct/b.total)).slice(0,20).map(s=>'<div style="margin:10px 0"><div class="row"><b>'+esc(s.question)+'</b><span>'+s.correct+'/'+s.total+' correct</span></div><div class="bar"><i style="width:'+(s.correct/s.total*100)+'%"></i></div><small class="muted">'+esc(s.topic)+' • '+Math.round(s.correct/s.total*100)+'% accuracy</small></div>').join("")||"No answers yet.";
 
- const visitMap={},attemptMap={},personScores={},sessionScores={};
+ const visitMap={},attemptMap={},personScores={},sessionScores={},lastSeenMap={};
+ function rememberLastSeen(visitorKey, timestamp) {
+   if(!timestamp)return;
+   if(!lastSeenMap[visitorKey] || new Date(timestamp)>new Date(lastSeenMap[visitorKey])) lastSeenMap[visitorKey]=timestamp;
+ }
  data.visits.forEach(v=>{
    visitMap[v.visitor_key]=(visitMap[v.visitor_key]||0)+1;
+   rememberLastSeen(v.visitor_key,v.created_at);
    const sk=v.visitor_key+"|"+v.session_key;
    if(!sessionScores[sk])sessionScores[sk]={visitor_key:v.visitor_key,session_key:v.session_key,started_at:v.created_at,correct:0,wrong:0,total:0};
    if(new Date(v.created_at)<new Date(sessionScores[sk].started_at))sessionScores[sk].started_at=v.created_at;
  });
  data.answers.forEach(a=>{
+   rememberLastSeen(a.visitor_key,a.created_at);
    if(!personScores[a.visitor_key])personScores[a.visitor_key]={correct:0,wrong:0,total:0};
    personScores[a.visitor_key].total++;
    if(a.is_correct)personScores[a.visitor_key].correct++;else personScores[a.visitor_key].wrong++;
@@ -127,11 +133,12 @@ function render(){
    if(a.is_correct)sessionScores[sk].correct++;else sessionScores[sk].wrong++;
    if(new Date(a.created_at)<new Date(sessionScores[sk].started_at))sessionScores[sk].started_at=a.created_at;
  });
- data.attempts.forEach(v=>attemptMap[v.visitor_key]=(attemptMap[v.visitor_key]||0)+1);
+ data.attempts.forEach(v=>{attemptMap[v.visitor_key]=(attemptMap[v.visitor_key]||0)+1;rememberLastSeen(v.visitor_key,v.created_at);});
+ data.events.forEach(e=>rememberLastSeen(e.visitor_key,e.created_at));
  $("participants").innerHTML=data.participants.map(p=>{
    const s=personScores[p.visitor_key]||{correct:0,wrong:0,total:0};
    const accuracy=s.total?Math.round(s.correct/s.total*100)+"%":"—";
-   return '<tr><td>'+esc(p.nickname||"Anonymous")+'<br><small class="muted">'+esc(pid(p.visitor_key))+'</small></td><td>'+esc(date(p.first_seen_at))+'</td><td>'+esc(date(p.last_seen_at))+'</td><td>'+(visitMap[p.visitor_key]||0)+'</td><td class="good">'+s.correct+'</td><td class="bad">'+s.wrong+'</td><td>'+accuracy+'</td><td>'+(attemptMap[p.visitor_key]||0)+'</td></tr>';
+   return '<tr><td>'+esc(p.nickname||"Anonymous")+'<br><small class="muted">'+esc(pid(p.visitor_key))+'</small></td><td>'+esc(date(p.first_seen_at))+'</td><td>'+esc(date(lastSeenMap[p.visitor_key]||p.last_seen_at))+'</td><td>'+(visitMap[p.visitor_key]||0)+'</td><td class="good">'+s.correct+'</td><td class="bad">'+s.wrong+'</td><td>'+accuracy+'</td><td>'+(attemptMap[p.visitor_key]||0)+'</td></tr>';
  }).join("")||'<tr><td colspan="8">No participants yet.</td></tr>';
  $("sessionScores").innerHTML=Object.values(sessionScores).sort((a,b)=>new Date(b.started_at)-new Date(a.started_at)).slice(0,300).map(s=>{
    const pct=s.total?Math.round(s.correct/s.total*100):0;
