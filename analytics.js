@@ -75,14 +75,8 @@
 
       const insertResult = await db.from("participants").insert(participant);
       if (insertResult.error && insertResult.error.code === "23505") {
-        const refresh = { last_seen_at: new Date().toISOString() };
-        if (nickname) refresh.nickname = nickname;
-        const updateResult = await db.from("participants").update(refresh).eq("visitor_key", visitorKey);
-        if (updateResult.error) {
-          console.warn("Could not refresh analytics participant:", updateResult.error.message);
-          initPromise = null;
-          return;
-        }
+        // Existing browser profile: leave its participant record untouched.
+        // Visit and activity timestamps are stored in their own event tables.
       } else if (insertResult.error) {
         console.warn("Could not register analytics participant:", insertResult.error.message);
         initPromise = null;
