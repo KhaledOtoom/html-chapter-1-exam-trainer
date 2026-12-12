@@ -91,8 +91,8 @@ create policy "Admin can read own membership"
 on public.analytics_admins for select to authenticated
 using (user_id = auth.uid());
 
-drop policy if exists "Visitors can register or refresh their own browser ID" on public.participants;
-create policy "Visitors can register or refresh their own browser ID"
+drop policy if exists "Visitors can register anonymous browser profiles" on public.participants;
+create policy "Visitors can register anonymous browser profiles"
 on public.participants for insert to anon, authenticated
 with check (true);
 
