@@ -3,8 +3,6 @@
 -- Public visitors can INSERT anonymous, consented activity only.
 -- Only users listed in analytics_admins can READ analytics.
 
-create extension if not exists pgcrypto;
-
 create table if not exists public.analytics_admins (
   user_id uuid primary key references auth.users(id) on delete cascade,
   created_at timestamptz not null default now()
@@ -157,8 +155,10 @@ grant insert on public.participants, public.page_visits, public.activity_events,
 revoke update on public.participants from anon, authenticated;
 grant select on public.analytics_admins, public.participants, public.page_visits,
   public.activity_events, public.mcq_answers, public.exercise_attempts to authenticated;
-grant update on public.exercise_attempts to authenticated;
-grant usage on all sequences in schema public to anon, authenticated;
+revoke update on public.exercise_attempts from authenticated;
+grant update (owner_grade, owner_feedback) on public.exercise_attempts to authenticated;
+grant usage on sequence public.page_visits_id_seq, public.activity_events_id_seq,
+  public.mcq_answers_id_seq, public.exercise_attempts_id_seq to anon, authenticated;
 
 -- After creating your own user in Supabase Authentication > Users, run this
 -- separately, replacing the email with your dashboard login:
