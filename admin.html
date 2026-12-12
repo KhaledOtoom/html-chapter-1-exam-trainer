@@ -27,8 +27,11 @@ input{background:#071525;color:white;border:1px solid #3a5577;border-radius:9px;
  <div class="card metric"><b id="wrong">—</b><small>Incorrect MCQ answers</small></div>
  <div class="card metric"><b id="codeCount">—</b><small>Code answers submitted</small></div>
  <div class="card metric"><b id="sessions">—</b><small>Sessions recorded</small></div>
+ <div class="card metric"><b id="exerciseOpens">—</b><small>Code exercises opened</small></div>
+ <div class="card metric"><b id="codeTyped">—</b><small>Code exercises started</small></div>
+ <div class="card metric"><b id="reveals">—</b><small>Model answers revealed</small></div>
 </div>
-<p class="muted">*A browser profile is not guaranteed to equal one person. The same student using another device/browser may appear as a different profile. No IP address or device fingerprint is collected by this site's tracking code.</p>
+<p class="muted">*A browser profile is not guaranteed to equal one person. The same student using another device/browser may appear as a different profile. No IP address or device fingerprint is collected by this site's tracking code.</p><p class="muted">The detailed event, participant, question and session tables show the most recent limited data batch. Summary visit and MCQ counts are database totals. Code exercise opens, typing starts and answer reveals are based on the most recent loaded activity events.</p>
 <div class="cols">
  <div class="card"><h2>Sections opened</h2><div id="sections" class="muted">No data yet.</div></div>
  <div class="card"><h2>MCQ performance by question</h2><div id="questionStats" class="muted">No data yet.</div></div>
@@ -90,6 +93,9 @@ async function refresh(){
   $("views").textContent=views;$("visitors").textContent=visitors;$("mcqCount").textContent=mcqCount;
   $("correct").textContent=correct;$("wrong").textContent=wrong;$("accuracy").textContent=mcqCount?Math.round(correct/mcqCount*100)+"%":"—";
   $("codeCount").textContent=codeCount;$("sessions").textContent=new Set(data.visits.map(x=>x.session_key)).size;
+  $("exerciseOpens").textContent=data.events.filter(x=>x.event_type==="exercise_open").length;
+  $("codeTyped").textContent=data.events.filter(x=>x.event_type==="code_typed").length;
+  $("reveals").textContent=data.events.filter(x=>x.event_type==="answer_revealed").length;
   render();
  }catch(e){alert("Could not load analytics: "+e.message+"\nCheck the SQL setup and admin permissions.");}
  finally{$("refresh").disabled=false;}
