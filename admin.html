@@ -135,7 +135,7 @@ function render(){
  });
  data.attempts.forEach(v=>{attemptMap[v.visitor_key]=(attemptMap[v.visitor_key]||0)+1;rememberLastSeen(v.visitor_key,v.created_at);});
  data.events.forEach(e=>rememberLastSeen(e.visitor_key,e.created_at));
- $("participants").innerHTML=data.participants.map(p=>{
+ $("participants").innerHTML=[...data.participants].sort((a,b)=>new Date(lastSeenMap[b.visitor_key]||b.last_seen_at)-new Date(lastSeenMap[a.visitor_key]||a.last_seen_at)).map(p=>{
    const s=personScores[p.visitor_key]||{correct:0,wrong:0,total:0};
    const accuracy=s.total?Math.round(s.correct/s.total*100)+"%":"—";
    return '<tr><td>'+esc(p.nickname||"Anonymous")+'<br><small class="muted">'+esc(pid(p.visitor_key))+'</small></td><td>'+esc(date(p.first_seen_at))+'</td><td>'+esc(date(lastSeenMap[p.visitor_key]||p.last_seen_at))+'</td><td>'+(visitMap[p.visitor_key]||0)+'</td><td class="good">'+s.correct+'</td><td class="bad">'+s.wrong+'</td><td>'+accuracy+'</td><td>'+(attemptMap[p.visitor_key]||0)+'</td></tr>';
