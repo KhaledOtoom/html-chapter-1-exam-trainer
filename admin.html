@@ -33,7 +33,8 @@ input{background:#071525;color:white;border:1px solid #3a5577;border-radius:9px;
  <div class="card"><h2>Sections opened</h2><div id="sections" class="muted">No data yet.</div></div>
  <div class="card"><h2>MCQ performance by question</h2><div id="questionStats" class="muted">No data yet.</div></div>
 </div>
-<div class="card"><h2>Participants / browser profiles</h2><div class="tablewrap"><table><thead><tr><th>Nickname / ID</th><th>First seen</th><th>Last seen</th><th>Visits in loaded data</th><th>MCQ answers loaded</th><th>Code submissions loaded</th></tr></thead><tbody id="participants"></tbody></table></div></div>
+<div class="card"><h2>Participants / browser profiles</h2><div class="tablewrap"><table><thead><tr><th>Nickname / ID</th><th>First seen</th><th>Last seen</th><th>Visits</th><th>MCQ correct</th><th>MCQ incorrect</th><th>Accuracy</th><th>Code submissions</th></tr></thead><tbody id="participants"></tbody></table></div></div>
+<div class="card"><h2>Quiz sessions and scores</h2><p class="muted">Per browser session: correct and incorrect answers submitted in that session. Detailed rows show the latest loaded records.</p><div class="tablewrap"><table><thead><tr><th>Session start</th><th>Participant</th><th>Session ID</th><th>Correct</th><th>Incorrect</th><th>Score</th></tr></thead><tbody id="sessionScores"></tbody></table></div></div>
 <div class="card"><h2>Recent MCQ answers</h2><div class="tablewrap"><table><thead><tr><th>Time</th><th>Participant</th><th>Topic</th><th>Question</th><th>Selected answer</th><th>Correct answer</th><th>Result</th></tr></thead><tbody id="answers"></tbody></table></div></div>
 <div class="card"><h2>Submitted code answers</h2><div class="tablewrap"><table><thead><tr><th>Time</th><th>Participant</th><th>Exercise</th><th>Text match</th><th>Submitted answer</th><th>Model answer</th></tr></thead><tbody id="attempts"></tbody></table></div></div>
 <div class="card"><h2>Recent activity</h2><div class="tablewrap"><table><thead><tr><th>Time</th><th>Participant</th><th>Event</th><th>Section</th><th>Details</th></tr></thead><tbody id="events"></tbody></table></div></div>
@@ -103,11 +104,33 @@ function render(){
  data.answers.forEach(a=>{const k=a.question_id||a.question_text;stats[k]=stats[k]||{topic:a.topic,question:a.question_text,total:0,correct:0};stats[k].total++;if(a.is_correct)stats[k].correct++;});
  $("questionStats").innerHTML=Object.values(stats).sort((a,b)=>(a.correct/a.total)-(b.correct/b.total)).slice(0,20).map(s=>'<div style="margin:10px 0"><div class="row"><b>'+esc(s.question)+'</b><span>'+s.correct+'/'+s.total+' correct</span></div><div class="bar"><i style="width:'+(s.correct/s.total*100)+'%"></i></div><small class="muted">'+esc(s.topic)+' • '+Math.round(s.correct/s.total*100)+'% accuracy</small></div>').join("")||"No answers yet.";
 
- const visitMap={},answerMap={},attemptMap={};
- data.visits.forEach(v=>visitMap[v.visitor_key]=(visitMap[v.visitor_key]||0)+1);
- data.answers.forEach(v=>answerMap[v.visitor_key]=(answerMap[v.visitor_key]||0)+1);
+ const visitMap={},attemptMap={},personScores={},sessionScores={};
+ data.visits.forEach(v=>{
+   visitMap[v.visitor_key]=(visitMap[v.visitor_key]||0)+1;
+   const sk=v.visitor_key+"|"+v.session_key;
+   if(!sessionScores[sk])sessionScores[sk]={visitor_key:v.visitor_key,session_key:v.session_key,started_at:v.created_at,correct:0,wrong:0,total:0};
+   if(new Date(v.created_at)<new Date(sessionScores[sk].started_at))sessionScores[sk].started_at=v.created_at;
+ });
+ data.answers.forEach(a=>{
+   if(!personScores[a.visitor_key])personScores[a.visitor_key]={correct:0,wrong:0,total:0};
+   personScores[a.visitor_key].total++;
+   if(a.is_correct)personScores[a.visitor_key].correct++;else personScores[a.visitor_key].wrong++;
+   const sk=a.visitor_key+"|"+a.session_key;
+   if(!sessionScores[sk])sessionScores[sk]={visitor_key:a.visitor_key,session_key:a.session_key,started_at:a.created_at,correct:0,wrong:0,total:0};
+   sessionScores[sk].total++;
+   if(a.is_correct)sessionScores[sk].correct++;else sessionScores[sk].wrong++;
+   if(new Date(a.created_at)<new Date(sessionScores[sk].started_at))sessionScores[sk].started_at=a.created_at;
+ });
  data.attempts.forEach(v=>attemptMap[v.visitor_key]=(attemptMap[v.visitor_key]||0)+1);
- $("participants").innerHTML=data.participants.map(p=>'<tr><td>'+esc(p.nickname||"Anonymous")+'<br><small class="muted">'+esc(pid(p.visitor_key))+'</small></td><td>'+esc(date(p.first_seen_at))+'</td><td>'+esc(date(p.last_seen_at))+'</td><td>'+ (visitMap[p.visitor_key]||0) +'</td><td>'+ (answerMap[p.visitor_key]||0) +'</td><td>'+ (attemptMap[p.visitor_key]||0) +'</td></tr>').join("")||'<tr><td colspan="6">No participants yet.</td></tr>';
+ $("participants").innerHTML=data.participants.map(p=>{
+   const s=personScores[p.visitor_key]||{correct:0,wrong:0,total:0};
+   const accuracy=s.total?Math.round(s.correct/s.total*100)+"%":"—";
+   return '<tr><td>'+esc(p.nickname||"Anonymous")+'<br><small class="muted">'+esc(pid(p.visitor_key))+'</small></td><td>'+esc(date(p.first_seen_at))+'</td><td>'+esc(date(p.last_seen_at))+'</td><td>'+(visitMap[p.visitor_key]||0)+'</td><td class="good">'+s.correct+'</td><td class="bad">'+s.wrong+'</td><td>'+accuracy+'</td><td>'+(attemptMap[p.visitor_key]||0)+'</td></tr>';
+ }).join("")||'<tr><td colspan="8">No participants yet.</td></tr>';
+ $("sessionScores").innerHTML=Object.values(sessionScores).sort((a,b)=>new Date(b.started_at)-new Date(a.started_at)).slice(0,300).map(s=>{
+   const pct=s.total?Math.round(s.correct/s.total*100):0;
+   return '<tr><td>'+esc(date(s.started_at))+'</td><td>'+esc(pid(s.visitor_key))+'</td><td>'+esc(pid(s.session_key))+'</td><td class="good">'+s.correct+'</td><td class="bad">'+s.wrong+'</td><td>'+s.correct+'/'+s.total+' ('+pct+'%)</td></tr>';
+ }).join("")||'<tr><td colspan="6">No quiz sessions with answer records yet.</td></tr>';
  $("answers").innerHTML=data.answers.slice(0,300).map(a=>'<tr><td>'+esc(date(a.created_at))+'</td><td>'+esc(pid(a.visitor_key))+'</td><td>'+esc(a.topic)+'</td><td>'+esc(a.question_text)+'</td><td>'+esc(a.selected_answer)+'</td><td>'+esc(a.correct_answer)+'</td><td class="'+(a.is_correct?"good":"bad")+'">'+(a.is_correct?"Correct":"Incorrect")+'</td></tr>').join("")||'<tr><td colspan="7">No MCQ answers yet.</td></tr>';
  $("attempts").innerHTML=data.attempts.slice(0,200).map(a=>'<tr><td>'+esc(date(a.created_at))+'</td><td>'+esc(pid(a.visitor_key))+'</td><td>'+esc(a.exercise_type+" / "+a.title)+'</td><td class="'+(a.is_exact_match?"good":"bad")+'">'+(a.is_exact_match?"Exact match":"Different")+'</td><td><details><summary>View submitted code</summary><pre class="answer">'+esc(a.response_text)+'</pre></details></td><td><details><summary>View model code</summary><pre class="answer">'+esc(a.model_answer)+'</pre></details></td></tr>').join("")||'<tr><td colspan="6">No code answers submitted yet.</td></tr>';
  $("events").innerHTML=data.events.slice(0,300).map(e=>'<tr><td>'+esc(date(e.created_at))+'</td><td>'+esc(pid(e.visitor_key))+'</td><td>'+esc(e.event_type)+'</td><td>'+esc(e.section)+'</td><td><details><summary>Details</summary><pre class="answer">'+esc(JSON.stringify(e.details,null,2))+'</pre></details></td></tr>').join("")||'<tr><td colspan="5">No events yet.</td></tr>';
