@@ -99,9 +99,6 @@ on public.participants for insert to anon, authenticated
 with check (true);
 
 drop policy if exists "Visitors can refresh participant activity" on public.participants;
-create policy "Visitors can refresh participant activity"
-on public.participants for update to anon, authenticated
-using (true) with check (true);
 
 -- Public users may submit records, but may never read analytics.
 drop policy if exists "Public can insert page visits" on public.page_visits;
@@ -118,7 +115,8 @@ on public.mcq_answers for insert to anon, authenticated with check (true);
 
 drop policy if exists "Public can insert code exercise attempts" on public.exercise_attempts;
 create policy "Public can insert code exercise attempts"
-on public.exercise_attempts for insert to anon, authenticated with check (true);
+on public.exercise_attempts for insert to anon, authenticated
+with check (owner_grade = 'unreviewed' and owner_feedback is null);
 
 -- Only manually approved dashboard admins may read the collected records.
 drop policy if exists "Admins can read participants" on public.participants;
@@ -156,11 +154,11 @@ with check (exists (select 1 from public.analytics_admins a where a.user_id = au
 grant usage on schema public to anon, authenticated;
 grant insert on public.participants, public.page_visits, public.activity_events,
   public.mcq_answers, public.exercise_attempts to anon, authenticated;
-grant update on public.participants to anon, authenticated;
+revoke update on public.participants from anon, authenticated;
 grant select on public.analytics_admins, public.participants, public.page_visits,
   public.activity_events, public.mcq_answers, public.exercise_attempts to authenticated;
 grant update on public.exercise_attempts to authenticated;
-grant usage, select on all sequences in schema public to anon, authenticated;
+grant usage on all sequences in schema public to anon, authenticated;
 
 -- After creating your own user in Supabase Authentication > Users, run this
 -- separately, replacing the email with your dashboard login:
