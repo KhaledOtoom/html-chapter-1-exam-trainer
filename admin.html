@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTML Trainer — Owner Analytics</title>
+<style>
+:root{--bg:#0a1220;--panel:#14223a;--line:#304866;--text:#edf5ff;--muted:#a9bad2;--blue:#7eafff;--cyan:#5edce0;--green:#45d5a1;--red:#ff7885}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#20375c,transparent 40%),var(--bg);color:var(--text);font:14px/1.5 Segoe UI,Arial,sans-serif}main{max-width:1250px;margin:auto;padding:28px 18px}h1{font-size:32px;margin:12px 0 4px}h2{font-size:20px;margin:0 0 12px}.muted{color:var(--muted)}.card{background:linear-gradient(145deg,#192c49,#111e32);border:1px solid var(--line);border-radius:15px;padding:17px;margin:14px 0}.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.badge{display:inline-block;background:#1b3153;border:1px solid #496b99;padding:5px 10px;border-radius:99px;color:#d6e8ff;font-weight:800;font-size:12px}
+input{background:#071525;color:white;border:1px solid #3a5577;border-radius:9px;padding:11px;width:100%;margin:6px 0 12px}button{background:var(--blue);color:#071426;border:0;border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer}.secondary{background:#263f60;color:white;border:1px solid #4b678d}.danger{background:#552b39;color:white}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.metric b{font-size:28px;color:var(--cyan);display:block}.metric small{color:var(--muted)}.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hidden{display:none!important}.status{padding:10px;border-radius:9px;margin:10px 0;background:#39232c;color:#ffd9df}.status.ok{background:#12382e;color:#c9ffeb}.tablewrap{overflow:auto;max-height:450px;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:13px;min-width:660px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #283e5c;vertical-align:top}th{position:sticky;top:0;background:#1b2d48;color:#d9e8ff}td{color:#e4edfb}.barrow{display:grid;grid-template-columns:130px 1fr 44px;gap:10px;align-items:center;margin:9px 0}.bar{height:10px;background:#263b57;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan))}.answer{white-space:pre-wrap;max-width:440px;max-height:180px;overflow:auto;background:#081321;border:1px solid #2c4363;padding:8px;border-radius:8px;font:12px/1.5 Consolas,monospace}details summary{cursor:pointer;color:#bcd7ff}.pill{display:inline-block;border-radius:8px;background:#213957;padding:4px 7px;font-size:12px}.good{color:var(--green)}.bad{color:var(--red)}@media(max-width:850px){.grid{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}}@media(max-width:520px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<div class="badge">PRIVATE OWNER AREA</div>
+<h1>Exam Trainer Analytics</h1>
+<p class="muted">Visitor activity, section engagement, quiz results, and submitted code answers. Sign in with the Supabase admin account you created.</p>
+<section id="login" class="card" style="max-width:460px">
+<h2>Owner sign in</h2><label>Email</label><input id="email" type="email" autocomplete="username"><label>Password</label><input id="password" type="password" autocomplete="current-password"><button id="loginBtn">Sign in</button><div class="muted" id="loginMsg"></div>
+</section>
+<section id="dashboard" class="hidden">
+<div class="row"><div><span class="pill" id="account"></span><span class="muted"> • Data is visible only to approved analytics admins.</span></div><div><button class="secondary" id="refresh">Refresh data</button> <button class="secondary" id="export">Export answer data CSV</button> <button class="danger" id="logout">Sign out</button></div></div>
+<div class="grid">
+ <div class="card metric"><b id="views">—</b><small>Total page visits</small></div>
+ <div class="card metric"><b id="visitors">—</b><small>Unique browser profiles*</small></div>
+ <div class="card metric"><b id="mcqCount">—</b><small>MCQ answers submitted</small></div>
+ <div class="card metric"><b id="accuracy">—</b><small>Overall MCQ accuracy</small></div>
+ <div class="card metric"><b id="correct">—</b><small>Correct MCQ answers</small></div>
+ <div class="card metric"><b id="wrong">—</b><small>Incorrect MCQ answers</small></div>
+ <div class="card metric"><b id="codeCount">—</b><small>Code answers submitted</small></div>
+ <div class="card metric"><b id="sessions">—</b><small>Sessions recorded</small></div>
+</div>
+<p class="muted">*A browser profile is not guaranteed to equal one person. The same student using another device/browser may appear as a different profile. No IP address or device fingerprint is collected by this site's tracking code.</p>
+<div class="cols">
+ <div class="card"><h2>Sections opened</h2><div id="sections" class="muted">No data yet.</div></div>
+ <div class="card"><h2>MCQ performance by question</h2><div id="questionStats" class="muted">No data yet.</div></div>
+</div>
+<div class="card"><h2>Participants / browser profiles</h2><div class="tablewrap"><table><thead><tr><th>Nickname / ID</th><th>First seen</th><th>Last seen</th><th>Visits in loaded data</th><th>MCQ answers loaded</th><th>Code submissions loaded</th></tr></thead><tbody id="participants"></tbody></table></div></div>
+<div class="card"><h2>Recent MCQ answers</h2><div class="tablewrap"><table><thead><tr><th>Time</th><th>Participant</th><th>Topic</th><th>Question</th><th>Selected answer</th><th>Correct answer</th><th>Result</th></tr></thead><tbody id="answers"></tbody></table></div></div>
+<div class="card"><h2>Submitted code answers</h2><div class="tablewrap"><table><thead><tr><th>Time</th><th>Participant</th><th>Exercise</th><th>Text match</th><th>Submitted answer</th><th>Model answer</th></tr></thead><tbody id="attempts"></tbody></table></div></div>
+<div class="card"><h2>Recent activity</h2><div class="tablewrap"><table><thead><tr><th>Time</th><th>Participant</th><th>Event</th><th>Section</th><th>Details</th></tr></thead><tbody id="events"></tbody></table></div></div>
+</section>
+</main>
+<script src="analytics-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const cfg=window.HTML_ANALYTICS_CONFIG||{};
+if(!window.supabase||!cfg.supabaseUrl||cfg.supabaseUrl.includes("YOUR_PROJECT")||!cfg.supabaseAnonKey||cfg.supabaseAnonKey.includes("YOUR_SUPABASE")){
+  $("loginMsg").textContent="Analytics is not configured. Follow the Supabase setup in README.md first.";
+  $("loginBtn").disabled=true;return;
+}
+const db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+let data={participants:[],visits:[],answers:[],attempts:[],events:[]};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const date=s=>s?new Date(s).toLocaleString():"—";
+const pid=s=>s?String(s).slice(0,8):"—";
+async function login(){
+ $("loginMsg").textContent="Signing in…";
+ const {data:auth,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ if(error){$("loginMsg").textContent=error.message;return;}
+ $("account").textContent=auth.user.email||"Approved admin";
+ await showDashboard(auth.user);
+}
+async function showDashboard(user){
+ const {data:membership,error:memberError}=await db.from("analytics_admins").select("user_id").eq("user_id",user.id).maybeSingle();
+ if(memberError||!membership){$("loginMsg").textContent="This account is not listed in analytics_admins. Add its user ID using the SQL instructions in README.md.";await db.auth.signOut();return;}
+ $("login").classList.add("hidden");$("dashboard").classList.remove("hidden");
+ await refresh();
+}
+async function count(table,filter){
+ let q=db.from(table).select("*",{count:"exact",head:true});
+ if(filter)q=filter(q);
+ const r=await q; if(r.error)throw r.error;return r.count||0;
+}
+async function refresh(){
+ $("refresh").disabled=true;
+ try{
+  const [views,visitors,mcqCount,correct,wrong,codeCount,visitRows,participants,answers,attempts,events]=await Promise.all([
+   count("page_visits"),count("participants"),count("mcq_answers"),count("mcq_answers",q=>q.eq("is_correct",true)),count("mcq_answers",q=>q.eq("is_correct",false)),count("exercise_attempts"),
+   db.from("page_visits").select("*").order("created_at",{ascending:false}).limit(2000),
+   db.from("participants").select("*").order("last_seen_at",{ascending:false}).limit(500),
+   db.from("mcq_answers").select("*").order("created_at",{ascending:false}).limit(2000),
+   db.from("exercise_attempts").select("*").order("created_at",{ascending:false}).limit(1000),
+   db.from("activity_events").select("*").order("created_at",{ascending:false}).limit(2000)
+  ]);
+  for(const r of [visitRows,participants,answers,attempts,events])if(r.error)throw r.error;
+  data={participants:participants.data||[],visits:visitRows.data||[],answers:answers.data||[],attempts:attempts.data||[],events:events.data||[]};
+  $("views").textContent=views;$("visitors").textContent=visitors;$("mcqCount").textContent=mcqCount;
+  $("correct").textContent=correct;$("wrong").textContent=wrong;$("accuracy").textContent=mcqCount?Math.round(correct/mcqCount*100)+"%":"—";
+  $("codeCount").textContent=codeCount;$("sessions").textContent=new Set(data.visits.map(x=>x.session_key)).size;
+  render();
+ }catch(e){alert("Could not load analytics: "+e.message+"\nCheck the SQL setup and admin permissions.");}
+ finally{$("refresh").disabled=false;}
+}
+function render(){
+ const sectionCounts={};
+ data.events.filter(e=>e.event_type==="section_open").forEach(e=>{const k=e.section||"unknown";sectionCounts[k]=(sectionCounts[k]||0)+1;});
+ const max=Math.max(1,...Object.values(sectionCounts));
+ $("sections").innerHTML=Object.keys(sectionCounts).length?Object.entries(sectionCounts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div class="barrow"><span>'+esc(k)+'</span><div class="bar"><i style="width:'+(v/max*100)+'%"></i></div><b>'+v+'</b></div>').join(""):"No section activity yet.";
+
+ const stats={};
+ data.answers.forEach(a=>{const k=a.question_id||a.question_text;stats[k]=stats[k]||{topic:a.topic,question:a.question_text,total:0,correct:0};stats[k].total++;if(a.is_correct)stats[k].correct++;});
+ $("questionStats").innerHTML=Object.values(stats).sort((a,b)=>(a.correct/a.total)-(b.correct/b.total)).slice(0,20).map(s=>'<div style="margin:10px 0"><div class="row"><b>'+esc(s.question)+'</b><span>'+s.correct+'/'+s.total+' correct</span></div><div class="bar"><i style="width:'+(s.correct/s.total*100)+'%"></i></div><small class="muted">'+esc(s.topic)+' • '+Math.round(s.correct/s.total*100)+'% accuracy</small></div>').join("")||"No answers yet.";
+
+ const visitMap={},answerMap={},attemptMap={};
+ data.visits.forEach(v=>visitMap[v.visitor_key]=(visitMap[v.visitor_key]||0)+1);
+ data.answers.forEach(v=>answerMap[v.visitor_key]=(answerMap[v.visitor_key]||0)+1);
+ data.attempts.forEach(v=>attemptMap[v.visitor_key]=(attemptMap[v.visitor_key]||0)+1);
+ $("participants").innerHTML=data.participants.map(p=>'<tr><td>'+esc(p.nickname||"Anonymous")+'<br><small class="muted">'+esc(pid(p.visitor_key))+'</small></td><td>'+esc(date(p.first_seen_at))+'</td><td>'+esc(date(p.last_seen_at))+'</td><td>'+ (visitMap[p.visitor_key]||0) +'</td><td>'+ (answerMap[p.visitor_key]||0) +'</td><td>'+ (attemptMap[p.visitor_key]||0) +'</td></tr>').join("")||'<tr><td colspan="6">No participants yet.</td></tr>';
+ $("answers").innerHTML=data.answers.slice(0,300).map(a=>'<tr><td>'+esc(date(a.created_at))+'</td><td>'+esc(pid(a.visitor_key))+'</td><td>'+esc(a.topic)+'</td><td>'+esc(a.question_text)+'</td><td>'+esc(a.selected_answer)+'</td><td>'+esc(a.correct_answer)+'</td><td class="'+(a.is_correct?"good":"bad")+'">'+(a.is_correct?"Correct":"Incorrect")+'</td></tr>').join("")||'<tr><td colspan="7">No MCQ answers yet.</td></tr>';
+ $("attempts").innerHTML=data.attempts.slice(0,200).map(a=>'<tr><td>'+esc(date(a.created_at))+'</td><td>'+esc(pid(a.visitor_key))+'</td><td>'+esc(a.exercise_type+" / "+a.title)+'</td><td class="'+(a.is_exact_match?"good":"bad")+'">'+(a.is_exact_match?"Exact match":"Different")+'</td><td><details><summary>View submitted code</summary><pre class="answer">'+esc(a.response_text)+'</pre></details></td><td><details><summary>View model code</summary><pre class="answer">'+esc(a.model_answer)+'</pre></details></td></tr>').join("")||'<tr><td colspan="6">No code answers submitted yet.</td></tr>';
+ $("events").innerHTML=data.events.slice(0,300).map(e=>'<tr><td>'+esc(date(e.created_at))+'</td><td>'+esc(pid(e.visitor_key))+'</td><td>'+esc(e.event_type)+'</td><td>'+esc(e.section)+'</td><td><details><summary>Details</summary><pre class="answer">'+esc(JSON.stringify(e.details,null,2))+'</pre></details></td></tr>').join("")||'<tr><td colspan="5">No events yet.</td></tr>';
+}
+function csvEscape(v){return '"'+String(v??"").replace(/"/g,'""')+'"';}
+function exportCsv(){
+ const rows=[["record_type","created_at","visitor_key","topic_or_type","question_or_title","response","correct_answer","is_correct_or_exact"]];
+ data.answers.forEach(a=>rows.push(["mcq",a.created_at,a.visitor_key,a.topic,a.question_text,a.selected_answer,a.correct_answer,a.is_correct]));
+ data.attempts.forEach(a=>rows.push(["code",a.created_at,a.visitor_key,a.exercise_type,a.title,a.response_text,a.model_answer,a.is_exact_match]));
+ const csv=rows.map(row=>row.map(csvEscape).join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="html-trainer-answers.csv";a.click();URL.revokeObjectURL(url);
+}
+$("loginBtn").addEventListener("click",login);
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+$("refresh").addEventListener("click",refresh);$("export").addEventListener("click",exportCsv);
+$("logout").addEventListener("click",async()=>{await db.auth.signOut();$("dashboard").classList.add("hidden");$("login").classList.remove("hidden")});
+db.auth.getSession().then(({data})=>{if(data.session)showDashboard(data.session.user)});
+})();
+</script></body></html>
