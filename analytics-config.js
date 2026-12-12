@@ -1,7 +1,7 @@
 // Supabase browser configuration.
-// The anon/public key is designed for frontend use; keep Row Level Security enabled.
-// Never put a Supabase service_role key in this file.
+// Publishable keys are safe for frontend use when Row Level Security is enabled.
+// Never put a Supabase secret key in this file.
 window.HTML_ANALYTICS_CONFIG = {
-  supabaseUrl: "https://YOUR_PROJECT_ID.supabase.co",
-  supabaseAnonKey: "YOUR_SUPABASE_ANON_PUBLIC_KEY"
+  supabaseUrl: "https://inpghriekpzdndtoyzdm.supabase.co",
+  supabaseAnonKey: "sb_publishable_nPJk1m02E7cMxSyNzWnwRQ_aD77qDc0"
 };
