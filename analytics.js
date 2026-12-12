@@ -73,9 +73,18 @@
       };
       if (nickname) participant.nickname = nickname;
 
-      const upsert = await db.from("participants").upsert(participant, { onConflict: "visitor_key" });
-      if (upsert.error) {
-        console.warn("Could not register analytics participant:", upsert.error.message);
+      const insertResult = await db.from("participants").insert(participant);
+      if (insertResult.error && insertResult.error.code === "23505") {
+        const refresh = { last_seen_at: new Date().toISOString() };
+        if (nickname) refresh.nickname = nickname;
+        const updateResult = await db.from("participants").update(refresh).eq("visitor_key", visitorKey);
+        if (updateResult.error) {
+          console.warn("Could not refresh analytics participant:", updateResult.error.message);
+          initPromise = null;
+          return;
+        }
+      } else if (insertResult.error) {
+        console.warn("Could not register analytics participant:", insertResult.error.message);
         initPromise = null;
         return;
       }
