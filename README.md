@@ -42,6 +42,8 @@ Create a project in Supabase. In the Supabase SQL Editor, run:
 
 This creates the analytics tables and Row Level Security (RLS) policies. Public visitors can insert consented activity records, but they cannot read the collected records. Only approved dashboard administrators can read analytics.
 
+**Important for newer Supabase projects:** after running the SQL, open **Integrations → Data API → Settings**. Ensure `public` is an exposed schema and explicitly expose these five tables to the Data API: `participants`, `page_visits`, `activity_events`, `mcq_answers`, and `exercise_attempts`. Recent Supabase projects no longer automatically expose newly created tables; SQL grants and RLS are still required too.
+
 ### 2. Configure the website
 
 Open `analytics-config.js` and replace the placeholders:
