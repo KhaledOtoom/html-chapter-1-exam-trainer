@@ -65,6 +65,13 @@ create table if not exists public.exercise_attempts (
   created_at timestamptz not null default now()
 );
 
+-- Safe migration for projects that ran an earlier version of this schema.
+alter table public.exercise_attempts
+  add column if not exists owner_grade text not null default 'unreviewed'
+  check (owner_grade in ('unreviewed', 'correct', 'incorrect', 'partial'));
+alter table public.exercise_attempts
+  add column if not exists owner_feedback text;
+
 create index if not exists page_visits_created_at_idx on public.page_visits(created_at desc);
 create index if not exists page_visits_visitor_key_idx on public.page_visits(visitor_key);
 create index if not exists activity_events_created_at_idx on public.activity_events(created_at desc);
