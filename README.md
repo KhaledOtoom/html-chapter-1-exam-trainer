@@ -27,6 +27,7 @@ Once configured, and only after a visitor accepts the consent prompt, the websit
 - MCQ question, selected answer, expected answer, and correct/incorrect result.
 - When a code exercise is opened, when the visitor starts typing, and when an answer is revealed.
 - Code answers explicitly submitted with the **Submit my answer for review** button, including the submitted text and the model answer for comparison.
+- Owner review grades for code submissions: unreviewed, correct, incorrect, or partially correct, with optional feedback.
 - Optional nickname or participant code. It should not be a real name, email address, or other identifying information.
 
 The tracking code does not collect IP addresses, device fingerprints, passwords, or keystrokes. Free-text code answers are not uploaded while typing; the visitor must explicitly submit them.
@@ -97,9 +98,14 @@ The private dashboard shows:
 - Per-question correctness.
 - Participant-level activity summaries.
 - Individual MCQ answers and submitted code responses.
+- Quiz-session score summaries (correct, incorrect, and percentage).
+- Code exercise opens, first typing activity, and model-answer reveals.
+- Manual owner grading of submitted code as correct, incorrect, or partially correct, with feedback.
 - CSV export for loaded answer and code-attempt records.
 
-Some detailed tables display the latest bounded batch of records for performance. The headline totals use database counts.
+Some detailed tables display the latest bounded batch of records for performance. The headline visit and MCQ totals use database counts. Event and detailed per-person/session summaries are calculated from the most recent loaded records.
+
+**Code grading limitation:** the automatic "Exact text match" indicator compares the submitted code with the model answer after whitespace normalization. It is not a semantic code grader. Use the private dashboard to inspect the submitted code and manually mark it Correct, Incorrect, or Partially correct.
 
 ## Run locally
 
@@ -120,7 +126,7 @@ Open `index.html` in a modern browser. No build step or package installation is 
 - `index.html` — interactive study website.
 - `analytics.js` — consent prompt and event/answer collection.
 - `analytics-config.js` — public Supabase URL and anon key placeholders.
-- `admin.html` — authenticated owner analytics dashboard.
+- `admin.html` — authenticated owner analytics dashboard with session scores and manual code grading.
 - `supabase/schema.sql` — tables, indexes, and RLS policies.
 
 ## Academic content
