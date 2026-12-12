@@ -122,7 +122,13 @@ function addTask(parent,title,slides,prompt,code,answer,explain=''){let c=docume
 ["Write an image hyperlink","Slides 28–30","Link to gallery.html using buttons/gallery.jpg, alt Gallery, width 100 and height 60.",'','<a href="gallery.html">\n <img src="buttons/gallery.jpg" alt="Gallery" width="100" height="60">\n</a>'],
 ["Write an internal link","Slide 78","Create a link Go to Contact that jumps to an h2 with id=contact.",'','<a href="#contact">Go to Contact</a>\n...\n<h2 id="contact">Contact</h2>']
 ].forEach(x=>addTask('writebox',...x));
-</script></body></html>
+
+window.__HTML_QUESTIONS__ = Q;
+</script>
+<script src="analytics-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="analytics.js"></script>
+</body></html>
 
 
 
