@@ -231,6 +231,10 @@
         holder.insertAdjacentElement("afterend", status);
 
         submit.addEventListener("click", async function() {
+          if (!enabled || !ready) {
+            status.textContent = "Analytics consent is required to send this answer. Use Privacy settings and choose Agree & continue.";
+            return;
+          }
           const response = textarea.value.trim();
           if (!response) {
             status.textContent = "Write an answer before submitting.";
