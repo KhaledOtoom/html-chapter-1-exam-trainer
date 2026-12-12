@@ -259,6 +259,28 @@
     });
   }
 
+  function addPrivacyControl() {
+    if (document.getElementById("htmlAnalyticsPrivacyControl")) return;
+    const button = document.createElement("button");
+    button.id = "htmlAnalyticsPrivacyControl";
+    button.type = "button";
+    button.textContent = "Privacy settings";
+    button.style.cssText = "position:fixed;z-index:9998;right:14px;bottom:14px;background:#263b59;color:#eef5ff;border:1px solid #6386b9;border-radius:9px;padding:8px 11px;font:12px Segoe UI,Arial;cursor:pointer";
+    button.addEventListener("click", function() {
+      if (stored(localStorage, CONSENT_KEY) === "yes") {
+        enabled = false;
+        ready = false;
+        save(localStorage, CONSENT_KEY, "no");
+        button.textContent = "Analytics paused";
+        button.title = "Future activity will not be sent. Previously collected records remain in the owner's analytics database.";
+      } else {
+        try { localStorage.removeItem(CONSENT_KEY); } catch (_) {}
+        consentBanner();
+      }
+    });
+    document.body.appendChild(button);
+  }
+
   const observer = new MutationObserver(instrumentExerciseCards);
   function startObservers() {
     instrumentExerciseCards();
@@ -269,9 +291,10 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function() { consentState(); startObservers(); });
+    document.addEventListener("DOMContentLoaded", function() { consentState(); startObservers(); addPrivacyControl(); });
   } else {
     consentState();
     startObservers();
+    addPrivacyControl();
   }
 })();
